@@ -10,8 +10,7 @@
   import { onMounted } from 'vue';
 
   const props = defineProps<{
-    username: string;
-    uid: string;
+    token?: string;
     appContext?: string;
     defaultX?: number;
     defaultY?: number;
@@ -28,7 +27,7 @@
 
   const irc = useIrcStore();
   onMounted(() => {
-    irc.signIn({ username: props.username, uid: props.uid, remember: false });
+    irc.signIn(props.token);
   });
 </script>
 <style>

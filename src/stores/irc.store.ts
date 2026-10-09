@@ -1,8 +1,10 @@
+import { ANONYMOUS_USER } from '#constants';
 import type { ConnectionStatus, ReconnectionStatus, User } from '#models';
-import { createNick } from '#utils';
-import { useCountdown, useLocalStorage } from '@vueuse/core';
+import { createNick, randomString } from '#utils';
+import { useCountdown } from '@vueuse/core';
 import { Client } from 'irc-framework';
 import Connection from 'irc-framework/src/transports/websocket';
+import { decodeJwt } from 'jose';
 import log from 'loglevel';
 import { defineStore } from 'pinia';
 import { computed, markRaw, reactive, readonly, ref, shallowRef } from 'vue';
@@ -21,10 +23,6 @@ export const useIrcStore = defineStore('irc', () => {
   /** Is a server-wide operator */
   const isOperator = ref(false);
   const client = shallowRef<Client | null>(null);
-  const savedUser = useLocalStorage<Record<'username' | 'uid', string>>('chat_user', {
-    username: '',
-    uid: '',
-  });
 
   const currentUser = reactive<User>({
     username: '',
@@ -51,7 +49,7 @@ export const useIrcStore = defineStore('irc', () => {
   /**
    * Creates new IRC client with a unique nick
    */
-  function initClient(username: string, uid: string) {
+  function initClient(username: string, uid: number, token?: string) {
     if (client.value) {
       client.value.quit();
       client.value = null;
@@ -62,7 +60,7 @@ export const useIrcStore = defineStore('irc', () => {
     currentUser.nicks.add(nick);
     currentUser.username = username.toLocaleLowerCase();
     currentUser.displayName = username;
-    currentUser.uid = uid;
+    currentUser.uid = uid.toString();
     isOperator.value = false;
 
     const ircClient = new Client({
@@ -70,12 +68,19 @@ export const useIrcStore = defineStore('irc', () => {
       port: import.meta.env.VITE_APP_SERVER_PORT,
       ssl: import.meta.env.VITE_APP_SSL === 'true',
       nick,
-      username: uid,
+      username: uid.toString(),
       gecos: username,
       transport: Connection,
       enable_echomessage: true,
       auto_reconnect_max_retries: 10,
       auto_reconnect_max_wait: 30_000,
+      sasl_mechanism: 'IRCV3BEARER',
+      account: token
+        ? {
+            account: 'jwt',
+            password: token,
+          }
+        : undefined,
     })
       .on('nick in use', (event) => {
         // Remove used nick
@@ -166,18 +171,15 @@ export const useIrcStore = defineStore('irc', () => {
     }
   }
 
-  /** Sign in with saved login (if remembered) */
-  function autoSignIn() {
-    if (savedUser.value.username && savedUser.value.uid) {
-      initClient(savedUser.value.username, savedUser.value.uid);
+  function signIn(token?: string) {
+    if (token) {
+      const { username, uid } = decodeJwt(token);
+      if (typeof username !== 'string') throw new Error('Invalid username in provided chat token');
+      if (typeof uid !== 'number') throw new Error('Invalid UID in provided chat token');
+      initClient(username, uid, token);
+    } else {
+      initClient(`Anonymous-${randomString(10)}`, +ANONYMOUS_USER.uid);
     }
-  }
-
-  function signIn(login: { username: string; uid: string; remember: boolean }) {
-    if (login.remember) {
-      savedUser.value = { username: login.username, uid: login.uid };
-    }
-    initClient(login.username, login.uid);
   }
 
   /**
@@ -199,7 +201,6 @@ export const useIrcStore = defineStore('irc', () => {
   }
 
   function signOut() {
-    savedUser.value = null;
     isInitialized.value = false;
     quit();
   }
@@ -218,7 +219,6 @@ export const useIrcStore = defineStore('irc', () => {
     isOperator: readonly(isOperator),
     quit,
     signIn,
-    autoSignIn,
     reconnect,
     signOut,
   };

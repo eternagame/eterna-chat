@@ -2,22 +2,13 @@
   <div class="login-container">
     <div class="login">
       <BForm @submit.prevent="onSubmit">
-        <BFormGroup label="Username" class="mb-3">
-          <BFormInput name="username" type="text" v-model.trim="form.username" required />
-        </BFormGroup>
-
         <BFormGroup
-          label="UID"
+          label="Token"
+          description="You can get a token from https://eternagame.org/get/chat_token"
           class="mb-3"
-          :state="uidError.length === 0"
-          :invalid-feedback="uidError"
         >
-          <BFormInput name="uid" type="text" inputmode="numeric" v-model.trim="form.uid" required />
+          <BFormInput name="token" type="text" v-model.trim="form.token" required />
         </BFormGroup>
-
-        <BFormCheckbox name="remember" class="mb-3" reverse v-model="form.remember"
-          >Remember Me</BFormCheckbox
-        >
 
         <BButton class="w-100 mb-2" variant="primary" type="submit">Continue</BButton>
         <BButton class="w-100" variant="primary" type="button" @click="anonLogin"
@@ -28,33 +19,22 @@
   </div>
 </template>
 <script setup lang="ts">
-  import { ANONYMOUS_USER } from '#constants';
   import { useIrcStore } from '#stores';
-  import { BForm, BFormInput, BFormGroup, BFormCheckbox, BButton } from 'bootstrap-vue-next';
-  import { computed, reactive, toRaw } from 'vue';
+  import { BForm, BFormInput, BFormGroup, BButton } from 'bootstrap-vue-next';
+  import { reactive } from 'vue';
 
   const irc = useIrcStore();
 
   const form = reactive({
-    username: '',
-    uid: '',
-    remember: false,
-  });
-  const uidError = computed(() => {
-    if (form.uid.length === 0) {
-      return 'Must provide a User ID';
-    } else if (!form.uid.match(/^\d+$/)) {
-      return 'Must be a number';
-    }
-    return '';
+    token: '',
   });
 
   function onSubmit() {
-    irc.signIn(toRaw(form));
+    irc.signIn(form.token);
   }
 
   function anonLogin() {
-    irc.signIn({ username: ANONYMOUS_USER.displayName, uid: ANONYMOUS_USER.uid, remember: false });
+    irc.signIn();
   }
 </script>
 <style scoped>

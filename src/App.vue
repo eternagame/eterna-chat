@@ -10,11 +10,6 @@
   import LoginForm from '#components/LoginForm.vue';
   import { useIrcStore } from '#stores';
   import { BApp } from 'bootstrap-vue-next';
-  import { onMounted } from 'vue';
 
   const irc = useIrcStore();
-
-  onMounted(() => {
-    irc.autoSignIn();
-  });
 </script>

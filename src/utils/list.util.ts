@@ -2,6 +2,20 @@ export function random<Item>(list: Item[]): Item {
   return list[Math.floor(Math.random() * list.length)];
 }
 
+const chars = [
+  ...Array.from({ length: 26 }).map((_, idx) => String.fromCharCode(idx + 65)),
+  ...Array.from({ length: 26 }).map((_, idx) => String.fromCharCode(idx + 97)),
+];
+export function randomChar() {
+  return random(chars);
+}
+
+export function randomString(length: number) {
+  return Array.from({ length })
+    .map(() => randomChar())
+    .join('');
+}
+
 /**
  * @param list Assumed to be already sorted
  */

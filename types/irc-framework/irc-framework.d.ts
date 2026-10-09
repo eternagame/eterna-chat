@@ -556,6 +556,7 @@ declare module 'irc-framework' {
       hostname?: string;
       ip?: string;
     };
+    sasl_mechanism?: string;
   }
 
   abstract class BaseTransport extends EventEmitter {

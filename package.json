@@ -89,7 +89,7 @@
     "unplugin-dts": "^1.1.2",
     "vite": "^8.3.4",
     "vite-plugin-node-polyfills": "^0.28.0",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   },
   "overrides": {
     "unplugin-dts": {

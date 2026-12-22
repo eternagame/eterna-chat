@@ -191,7 +191,7 @@
 
     &:not(.draggable-window--resizing):not(.draggable-window--dragging) {
       @media (prefers-reduced-motion: no-preference) {
-        transition-property: top, height;
+        transition-property: top, left, width, height;
         transition-duration: 200ms;
         transition-timing-function: cubic-bezier(0.18, 0.89, 0.32, 1.1);
       }

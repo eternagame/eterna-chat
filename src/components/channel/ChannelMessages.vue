@@ -12,54 +12,61 @@
 </template>
 
 <script setup lang="ts">
-  import { useMessageGroups } from '#composables/useMessageGroups.ts';
-  import { useChannelStore, useIrcStore, useUserListStore } from '#stores';
-  import { useElementSize, useScroll } from '@vueuse/core';
+  import { useElementSize, useScroll, useThrottleFn } from '@vueuse/core';
   import { nextTick, useTemplateRef, watch } from 'vue';
+  import { useMessageGroups } from '#composables/useMessageGroups.ts';
+  import { useChannelStore, useIrcStore, useLayoutStore, useUserListStore } from '#stores';
   import ChannelMessageItem from './ChannelMessageItem.vue';
 
   const irc = useIrcStore();
   const channel = useChannelStore();
   const userList = useUserListStore();
   const groupStartPositions = useMessageGroups(() => channel.currentMessages);
+  const layout = useLayoutStore();
 
   // Auto-scrolling on messages
   const scrollRef = useTemplateRef('channel-messages');
-  const { y, arrivedState } = useScroll(scrollRef, { behavior: 'instant', offset: { bottom: 20 } });
+  const { y, arrivedState } = useScroll(scrollRef, {
+    behavior: 'instant',
+    offset: { bottom: 30 },
+  });
+  const scrollToBottom = useThrottleFn(
+    () => {
+      nextTick(() => {
+        if (scrollRef.value) {
+          y.value = scrollRef.value.scrollHeight;
+        }
+      });
+    },
+    100,
+    true,
+  );
   const elemSize = useElementSize(scrollRef);
+
   watch([elemSize.height, elemSize.width], () => {
-    if (!scrollRef.value) {
-      return;
-    }
-
     if (arrivedState.bottom) {
-      y.value = scrollRef.value.scrollHeight;
+      scrollToBottom();
     }
   });
-
-  watch(groupStartPositions, () => {
-    nextTick(() => {
-      if (!scrollRef.value) {
-        return;
+  watch(
+    () => channel.currentMessages,
+    (currentMessages) => {
+      // Auto-scroll when:
+      // - already scrolled down
+      // - our user just posted a new message
+      if (arrivedState.bottom || currentMessages.at(-1)?.username === irc.currentUser.username) {
+        scrollToBottom();
       }
-
-      if (arrivedState.bottom) {
-        // Only auto-scroll when already scrolled down
-        y.value = scrollRef.value.scrollHeight;
+    },
+  );
+  watch(
+    () => layout.windowState,
+    (_, prevWindowState) => {
+      if (prevWindowState === 'minimized') {
+        scrollToBottom();
       }
-    });
-  });
-
-  watch(channel.currentMessages, () => {
-    if (!scrollRef.value) {
-      return;
-    }
-
-    if (channel.currentMessages.at(-1)?.username === irc.currentUser.username) {
-      // Always autoscroll when our user just posted a new message
-      y.value = scrollRef.value.scrollHeight;
-    }
-  });
+    },
+  );
 </script>
 
 <style scoped>

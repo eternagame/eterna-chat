@@ -9,27 +9,29 @@
       />
 
       <div class="align-self-center">
-        <StatusIndicator v-if="user.status !== 'online'" :status="user.status" />
-
         <a v-if="user.profile.link" :href="user.profile.link" target="_blank">{{
           user.displayName
         }}</a>
         <span v-else>{{ user.displayName }}</span>
+
+        <StatusIndicator v-if="user.status !== 'online'" :status="user.status" />
       </div>
 
-      <div class="profile-actions">
-        <BButtonGroup size="sm"
-          ><BButton type="button" variant="outline-secondary" @click="toggleIgnore">
-            {{ isIgnored ? 'Unignore' : 'Ignore' }} {{ user.displayName }}</BButton
-          ></BButtonGroup
-        >
-      </div>
+      <div class="d-flex flex-row justify-content-between align-items-start">
+        <dl>
+          <dt>Rank</dt>
+          <dd v-if="user.profile.rank">#{{ user.profile.rank }}</dd>
+          <dd v-else>Unranked</dd>
+        </dl>
 
-      <dl>
-        <dt>Rank</dt>
-        <dd v-if="user.profile.rank">#{{ user.profile.rank }}</dd>
-        <dd v-else>Unranked</dd>
-      </dl>
+        <div class="profile-actions">
+          <BButtonGroup size="sm">
+            <BButton type="button" variant="outline-secondary" @click="toggleIgnore">
+              {{ isIgnored ? 'Unignore' : 'Ignore' }}</BButton
+            >
+          </BButtonGroup>
+        </div>
+      </div>
 
       <section v-if="user.profile.description" v-html="user.profile.description" />
     </article>
@@ -67,7 +69,8 @@
   }
   .profile-avatar {
     height: 75px;
-    object-fit: contain;
+    width: 75px;
+    object-fit: cover;
     border-radius: 50%;
   }
   .profile-actions {
